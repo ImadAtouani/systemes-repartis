@@ -1,0 +1,33 @@
+TP1 - Mission 2 : adresse de publication flottante (VIP 192.168.56.100)
+=======================================================================
+
+--- n1 (MASTER, priorité 150) ---
+sysops@n1:~$ ip -4 addr show enp0s8
+3: enp0s8: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    inet 192.168.56.11/24 brd 192.168.56.255 scope global enp0s8
+       valid_lft forever preferred_lft forever
+    inet 192.168.56.100/24 scope global secondary enp0s8
+       valid_lft forever preferred_lft forever
+
+--- n2 (BACKUP, priorité 100) ---
+sysops@n2:~$ ip -4 addr show enp0s8
+3: enp0s8: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    inet 192.168.56.12/24 brd 192.168.56.255 scope global enp0s8
+       valid_lft forever preferred_lft forever
+
+=> La VIP 192.168.56.100 n'est présente que sur n1.
+
+--- curl sur la VIP depuis adm ---
+sysops@adm:~$ curl -s http://192.168.56.100/ | grep -o 'Servi par.*'
+Servi par : <strong>n1</strong></p>
+
+La page http://192.168.56.100/ s'affiche aussi dans le navigateur du PC hôte
+("OreadeTrack — version 1.0 / Servi par : n1", voir capture).
+
+--- Extraits des journaux keepalived ---
+n1 : 11:39:54 (VI_OREADE) Entering BACKUP STATE (init)
+     11:39:54 VRRP_Script(chk_oreade) succeeded
+     11:39:57 (VI_OREADE) Entering MASTER STATE
+n2 : 11:40:34 (VI_OREADE) Entering BACKUP STATE (init)
+     11:40:34 VRRP_Script(chk_oreade) succeeded
+     (n2 reste en BACKUP car il reçoit les annonces de n1, priorité 150 > 100)

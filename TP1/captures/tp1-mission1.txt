@@ -1,0 +1,34 @@
+TP1 - Mission 1 : dupliquer le service sur deux serveurs
+=========================================================
+
+Sorties des commandes curl lancées depuis adm :
+
+sysops@adm:~$ curl -s http://n1/ | grep -o 'Servi par.*'
+Servi par : <strong>n1</strong></p>
+sysops@adm:~$ curl -s http://n2/ | grep -o 'Servi par.*'
+Servi par : <strong>n2</strong></p>
+sysops@adm:~$ curl -sD- -o /dev/null http://n1/health
+HTTP/1.1 200 OK
+Server: nginx/1.22.1
+Date: Mon, 14 Dec 2026 10:31:18 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+X-Served-By: n1
+
+sysops@adm:~$ curl -sD- -o /dev/null http://n2/health
+HTTP/1.1 200 OK
+Server: nginx/1.22.1
+Date: Mon, 14 Dec 2026 10:31:25 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+X-Served-By: n2
+
+
+Question : un client configuré sur n1 est-il protégé par l'existence de n2 ?
+
+Non. Le client utilise l'adresse de n1 (192.168.56.11) comme adresse de publication, donc si n1 tombe
+cette adresse ne répond plus et le client ne va pas tout seul sur n2, qui a une autre adresse
+(192.168.56.12). Avoir deux serveurs identiques ne sert à rien tant que le service est publié sur
+l'adresse d'une seule machine : il faut une adresse commune qui peut passer d'un serveur à l'autre.
