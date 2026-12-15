@@ -1,0 +1,72 @@
+TP2 - Mission 1 : construction du cluster oreade-ha (n1 + n2)
+===============================================================
+
+Versions : Pacemaker 2.1.5, Corosync 3.1.7, pcs 0.11.5 (Debian 12)
+
+Incident : au premier démarrage, n2 apparaissait "UNCLEAN (offline)" et n1 "partition WITHOUT quorum".
+corosync-cfgtool -s montrait "addr = 127.0.1.1" : le nom n1 était résolu par la ligne
+"127.0.1.1 n1" ajoutée par l'installateur Debian dans /etc/hosts, donc corosync écoutait sur
+l'adresse de bouclage. Correction sur n1 et n2 : ligne 127.0.1.1 mise en commentaire
+(sed -i 's/^127.0.1.1/#127.0.1.1/' /etc/hosts), puis pcs cluster stop --all / start --all.
+
+--- pcs status (après correction) ---
+root@n1:~# pcs status
+Cluster name: oreade-ha
+
+WARNINGS:
+No stonith devices and stonith-enabled is not false
+
+Status of pacemakerd: 'Pacemaker is running' (last updated 2026-12-15 10:43:19 +01:00)
+Cluster Summary:
+  * Stack: corosync
+  * Current DC: n1 (version 2.1.5-a3f44794f94) - partition with quorum
+  * Last updated: Tue Dec 15 10:43:20 2026
+  * Last change:  Tue Dec 15 10:39:08 2026 by hacluster via crmd on n1
+  * 2 nodes configured
+  * 0 resource instances configured
+
+Node List:
+  * Online: [ n1 n2 ]
+
+Full List of Resources:
+  * No resources
+
+Daemon Status:
+  corosync: active/enabled
+  pacemaker: active/enabled
+  pcsd: active/enabled
+
+(L'avertissement stonith disparaît à la mission 2 avec stonith-enabled=false.)
+
+--- pcs status corosync ---
+Membership information
+----------------------
+    Nodeid      Votes Name
+         1          1 n1 (local)
+         2          1 n2
+
+--- corosync-cfgtool -s ---
+Local node ID 1, transport knet
+LINK ID 0 udp
+        addr    = 192.168.56.11
+        status:
+                nodeid:          1:     localhost
+                nodeid:          2:     connected
+
+--- crm_node -l ---
+1 n1 member
+2 n2 member
+
+--- grep -A6 quorum /etc/corosync/corosync.conf ---
+quorum {
+    provider: corosync_votequorum
+    two_node: 1
+}
+
+--- corosync-quorumtool -s (extrait) ---
+Quorate:          Yes
+Expected votes:   2
+Highest expected: 2
+Total votes:      2
+Quorum:           1
+Flags:            2Node Quorate WaitForAll
